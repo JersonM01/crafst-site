@@ -49,9 +49,20 @@ p{margin:0}
 .util nav{display:flex;gap:4px 16px;flex-wrap:wrap;align-items:center}
 .util a,.util button.ul{color:#D3E8EE;text-decoration:none;background:none;border:0;padding:2px 0;font-size:13px;font-weight:500}
 .util a:hover,.util button.ul:hover{color:var(--sun)}
-.lang{display:inline-flex;border:1px solid #3C7A92;border-radius:99px;overflow:hidden}
-.lang button{background:none;border:0;color:#D3E8EE;padding:2px 11px;font-size:12px;font-weight:700}
-.lang button[aria-pressed=true]{background:var(--sun);color:var(--navy-deep)}
+.lang{position:relative}
+.lang .lcur{display:inline-flex;align-items:center;gap:8px;background:none;border:1px solid #3C7A92;border-radius:99px;color:#fff;padding:3px 10px 3px 4px;font-size:12px;font-weight:700;cursor:pointer}
+.lang .lcur:hover,.lang.open .lcur{border-color:var(--sun)}
+.lang .lcur i.cv2{width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.lang.open .lcur i.cv2{transform:rotate(-135deg) translateY(-1px)}
+.lang .fl{width:22px;height:22px;border-radius:50%;overflow:hidden;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.35);flex:none}
+.lang .fl svg{width:100%;height:100%;display:block}
+.lang .lmenu{display:none;position:absolute;right:0;top:calc(100% + 8px);min-width:170px;background:#fff;border-radius:14px;box-shadow:0 14px 34px rgba(7,53,71,.28);padding:6px;z-index:80;max-height:150px;overflow-y:auto}
+.lang.open .lmenu{display:block}
+@media (max-width:700px){.lang .lmenu{right:auto;left:0}}
+.lang .lmenu button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600;color:var(--navy-deep);text-align:left;cursor:pointer}
+.lang .lmenu button:hover{background:#E6F3F6}
+.lang .lmenu button[aria-pressed=true]{background:#FEF3C7}
+.lang .lmenu button[aria-pressed=true]::after{content:"✓";margin-left:auto;color:#0B4F6C}
 
 /* en-tête : diaporama */
 body.nohome header.top{display:none}
@@ -562,7 +573,7 @@ footer .fb b{font-family:var(--f-display);font-size:30px;color:#fff;display:bloc
 
 <div class="util"><div class="wrap pad">
   <nav id="utilnav"></nav>
-  <div class="lang" role="group" aria-label="Language"><button id="lfr" aria-pressed="false" data-lang="fr">FR</button><button id="len" aria-pressed="true" data-lang="en">EN</button></div>
+  <div class="lang" id="langbox"></div>
 </div></div>
 
 <header class="top" aria-label="CRAFST">
@@ -1091,7 +1102,11 @@ function renderChrome(){
     if(x.sub)li+='<div class="sub">'+x.sub.map(function(y){return x.r==="a-propos"?'<a href="#a-propos" data-go="a-propos" data-sec="'+y[0]+'">'+y[1]+'</a>':'<a href="#'+y[0]+'" data-go="'+y[0]+'">'+y[1]+'</a>'}).join("")+'</div>';
     return li+'</li>'}).join("");
   $("#navdon").innerHTML='<span class="heart">♥</span> '+L("Faire un don","Donate");
-  $("#lfr").setAttribute("aria-pressed",lang==="fr");$("#len").setAttribute("aria-pressed",lang==="en");
+  (function(){var FL={en:'<svg viewBox="0 0 30 30"><rect width="10" height="30" fill="#169B62"/><rect x="10" width="10" height="30" fill="#fff"/><rect x="20" width="10" height="30" fill="#FF883E"/></svg>',fr:'<svg viewBox="0 0 30 30"><rect width="10" height="30" fill="#0055A4"/><rect x="10" width="10" height="30" fill="#fff"/><rect x="20" width="10" height="30" fill="#EF4135"/></svg>'};
+  var o=$("#langbox"),was=o.classList.contains("open");
+  o.innerHTML='<button class="lcur" type="button" aria-haspopup="true" aria-expanded="'+was+'" aria-label="'+L("Langue : Français","Language: English")+'" data-langtoggle><span class="fl">'+FL[lang]+'</span>'+lang.toUpperCase()+'<i class="cv2" aria-hidden="true"></i></button>'+
+  '<div class="lmenu" role="menu"><button type="button" role="menuitem" data-lang="en" aria-pressed="'+(lang==="en")+'"><span class="fl">'+FL.en+'</span>English</button><button type="button" role="menuitem" data-lang="fr" aria-pressed="'+(lang==="fr")+'"><span class="fl">'+FL.fr+'</span>Français</button></div>';
+  o.classList.remove("open")})();
   $("#fabbd").textContent=L("bientôt","soon");
   $("#fab").setAttribute("aria-label",L("Ouvrir le chat","Open chat"));
   $("#nl").innerHTML='<div class="nw"><div><div class="eyebrow" style="color:#FFD36B">Newsletter</div><h2 style="margin-top:10px">'+L("Ne manquez aucune nouvelle du réseau","Never miss an update from the network")+'</h2><p>'+L("Recevez nos actualités, nos événements et nos résultats de terrain. Vous pouvez vous désabonner à tout moment.","Get our news, events and field results. You can unsubscribe at any time.")+'</p></div>'+
@@ -1193,6 +1208,8 @@ document.addEventListener("click",function(e){
     if(w==="chat"){chat();return}
   }
   var o=t.closest("[data-open]");if(o){e.preventDefault();if(o.getAttribute("data-open")==="don")donate();return}
+  var lt=t.closest("[data-langtoggle]");if(lt){var lb=$("#langbox"),op=lb.classList.toggle("open");lt.setAttribute("aria-expanded",op);return}
+  if(!t.closest("#langbox")){var lb2=$("#langbox");if(lb2)lb2.classList.remove("open")}
   var l=t.closest("[data-lang]");if(l){lang=l.getAttribute("data-lang");try{localStorage.setItem("crafst-lang",lang)}catch(x){}render();if($("#modal").innerHTML)drawDon();return}
   var a=t.closest("[data-amt]");if(a){donState.amt=+a.getAttribute("data-amt");drawDon();return}
   var fq=t.closest("[data-freq]");if(fq){donState.freq=+fq.getAttribute("data-freq");drawDon();return}
